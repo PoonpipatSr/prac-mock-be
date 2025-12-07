@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Books {
+  id         Int        @id @default(autoincrement()) @db.UnsignedInt
+  title      String     @db.VarChar(100)
+  author     String     @db.VarChar(50)
+  price      Float?     @default(0)
+  categoryId Int        @map("category_id") @db.UnsignedInt
+  categories Categories @relation(fields: [categoryId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_category")
+  rentals    Rentals[]
+
+  @@index([categoryId], map: "fk_category")
+  @@map("books")
+}
+
+model Categories {
+  id    Int     @id @default(autoincrement()) @db.UnsignedInt
+  name  String  @unique(map: "name") @db.VarChar(50)
+  Books Books[]
+
+  @@map("categories")
+}
+
+model Members {
+  id      Int       @id @default(autoincrement()) @db.UnsignedInt
+  name    String    @db.VarChar(50)
+  email   String    @unique(map: "email") @db.VarChar(50)
+  phone   String?   @db.VarChar(15)
+  rentals Rentals[]
+
+  @@map("members")
+}
+
+model Rentals {
+  id         Int            @id @default(autoincrement()) @db.UnsignedInt
+  memberId   Int            @map("member_id") @db.UnsignedInt
+  bookId     Int            @map("book_id") @db.UnsignedInt
+  rentalDate DateTime?      @default(now()) @map("rental_date") @db.DateTime(0)
+  status     rentalsStatus? @default(borrowed)
+  books      Books          @relation(fields: [bookId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_book")
+  members    Members        @relation(fields: [memberId], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "fk_member")
+
+  @@index([bookId], map: "fk_book")
+  @@index([memberId], map: "fk_member")
+  @@map("rentals")
+}
+
+enum rentalsStatus {
+  borrowed
+  returned
+
+  @@map("rentals_status")
+}
